@@ -1,97 +1,106 @@
 #include <stdio.h>
 #include <stdlib.h>
-#include <windows.h>	// clear console and Sleep() function
-#include <conio.h>		// get user inputs
+#include <windows.h>
+#include <conio.h>
 #include <time.h>
 
-int width = 40;
-int height = 20;	// In order to build a square, it's way much better setting height as half of width.
-int player_position;
-int fruit_x_position;
-int fruit_y_position;
-int player_x_position;
-int player_y_position;
-int player_input = 0;
-int player[50];
-int player_lenght = 0;
-int gameover = 0;
+typedef struct {
+	int x, y;
+} coord;
 
-void draw()
-{
-	char screen[height][width];
+coord fruta, *cobra_coord;
+int altura = 20, largura = 40, tamanho_cobra = 1, gameover = 0, input;
+char *tela = NULL, *cobra_corpo;
+
+void limpar_terminal() {
+	COORD coord = {0, 0};
+	SetConsoleCursorPosition(GetStdHandle(STD_OUTPUT_HANDLE), coord);
+}
+
+void calcular_posicao_fruta() {
+	fruta.x = (rand() % (largura - 2)) + 1;
+	fruta.y = (rand() % (altura - 2)) + 1;
+}
+
+void start() {
+	tela = (char *)calloc(altura * largura, sizeof(char));
+	if (!tela) exit(1);
 	
-	for (int i = 0; i < height; i++)
-	{
-		for (int j = 0; j < width; j++)
-		{
-			if (!i || i == height - 1 || !j || j == width - 1)
-				screen[i][j] = '#';
-			else 
-				screen[i][j] = ' ';
-				
-			screen[fruit_y_position][fruit_x_position] = '*';
-			screen[player_y_position][player_x_position] = player[0];
-			
-			printf("%c", screen[i][j]);
+	cobra_coord = (coord *)calloc(tamanho_cobra, sizeof(coord));
+	if (!cobra_coord) exit(1);
+	
+	cobra_corpo = (char *)calloc(tamanho_cobra, sizeof(char));
+	if (!cobra_corpo) exit(1);
+	
+	cobra_corpo[0] = 'O';
+	cobra_coord[0].x = cobra_coord[0].y = 5;
+	
+	calcular_posicao_fruta();
+	
+	// Desenhando cenário
+	for (int i = 0; i < altura; i++)
+		for (int j = 0; j < largura; j++) {
+			if (!i || i == altura - 1 || !j || j == largura - 1)
+				*(tela + i * largura + j) = '#';
+			else *(tela + i * largura + j) = ' ';
 		}
+}
+
+void update() {
+	// Renderizar cenário
+	for (int i = 0; i < altura; i++) {
+		for (int j = 0; j < largura; j++)
+			printf("%c", *(tela + i * largura + j));
 		printf("\n");
 	}
 	
-	// It's used rather than system("cls") in order to prevent flicking.
-	COORD coord = {0, 0};
-	SetConsoleCursorPosition(GetStdHandle(STD_OUTPUT_HANDLE), coord);
-} 
-
-void move()
-{
-	if (_kbhit()) player_input = _getch();	// Just update player_input if any key is pressed.
+	// Renderizar fruta
+	*(tela + fruta.y * largura + fruta.x) = '*';
 	
-	switch (player_input) {
-		case 77: player_x_position++; break;	// Right
-		case 75: player_x_position--; break;	// Left
-		case 72: player_y_position--; break;	// Up
-		case 80: player_y_position++; break;	// Down
-	}
-	
-	// If player hits the walls
-	if (player_x_position < 1 || player_x_position > width - 2 || player_y_position < 1 || player_y_position > height - 2)
-		gameover = 1;
+	// Renderizar jogador
+	for (int i = 0; i < tamanho_cobra; i++)
+		*(tela + cobra_coord[i].y * largura + cobra_coord[i].x) = 'O';
 		
-	// If player hits fruit
-	if (player_x_position == fruit_x_position && player_y_position == fruit_y_position)
-	{
-		fruit_x_position = (rand() % (width - 2)) + 1;
-		fruit_y_position = (rand() % (height - 2)) + 1;
-		player_lenght++;
-	}
-}
-
-void start()
-{	
-	srand(time(NULL));
-
-	fruit_x_position 	= (rand() % (width - 2)) + 1;
-	fruit_y_position 	= (rand() % (height - 2)) + 1;
-	player_x_position 	= width / 2;
-	player_y_position 	= height / 2;
-	player[0] 			= 'O';
-}
-
-void update()
-{
-	draw();
-	move();
-}
-
-int main()
-{	
-	start();
+	// Mover jogador
+	if(_kbhit())
+		input = _getch();
+		
+	switch (input) {
+		case 77: {	// Direita
+			int pos_anterior = cobra_coord[tamanho_cobra - 1].y * largura + cobra_coord[tamanho_cobra - 1].x;
+			for (int i = tamanho_cobra - 1; i >= 0; i--) {
+				if (i == 0) cobra_coord[i].x++;
+				else {
+					cobra_coord[i] = cobra_coord[i - 1];
+				}
+			}
+			*(tela + pos_anterior) = ' ';
+			break;
+		}
+		
+		case 75: {	// Esquerda
+		
+			break;
+		}
 	
-	while (!gameover) 
-	{
+		case 72: {	// Cima
+		
+			break;
+		}
+		
+		case 80: {	// Baixo
+				
+			break;
+		}
+	}
+	
+	limpar_terminal();
+}
+
+int main() {
+	start();
+	while (!gameover) {
 		update();
 		Sleep(60);
 	}
-	
-	return 0;
 }
